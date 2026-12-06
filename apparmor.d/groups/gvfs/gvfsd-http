@@ -8,9 +8,8 @@ abi <abi/5.0>,
 include <tunables/global>
 
 @{exec_path} = @{lib}/{,gvfs/}gvfsd-http
-profile gvfsd-http @{exec_path} {
+profile gvfsd-http @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
-  include <abstractions/bus-session>
   include <abstractions/bus-system>
   include <abstractions/dconf-write>
   include <abstractions/gschemas>
@@ -29,6 +28,7 @@ profile gvfsd-http @{exec_path} {
 
   unix type=stream peer=(label=gnome-shell),
   unix type=stream peer=(label=gnome-extension-gsconnect),
+  unix (send receive) type=stream addr=none peer=(label=gsd-housekeeping),
 
   #aa:dbus own bus=session name=org.gtk.vfs.mountpoint_http
 
@@ -39,8 +39,6 @@ profile gvfsd-http @{exec_path} {
   /etc/sysconfig/proxy r,
 
   owner @{user_config_dirs}/kioslaverc r,
-
-  owner @{run}/user/@{uid}/gvfsd/socket-@{rand8} rw,
 
   @{PROC}/sys/net/ipv{4,6}/conf/all/disable_ipv{4,6} r,
 

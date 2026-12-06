@@ -8,9 +8,8 @@ abi <abi/5.0>,
 include <tunables/global>
 
 @{exec_path} = @{lib}/{,gvfs/}gvfsd-trash
-profile gvfsd-trash @{exec_path} {
+profile gvfsd-trash @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
-  include <abstractions/bus-session>
   include <abstractions/gvfs-backend>
   include <abstractions/mime>
   include <abstractions/nameservice-strict>
@@ -22,16 +21,12 @@ profile gvfsd-trash @{exec_path} {
 
   unix (send receive) type=stream,
 
-  #aa:dbus own bus=session name=org.gtk.vfs.mountpoint_@{int}
-
   @{exec_path} mr,
 
   # Can restore all user files
   owner @{HOME}/{,**} rw,
   owner @{MOUNTS}/{,**} rw,
 
-  owner @{run}/user/@{uid}/gvfsd/ rw,
-  owner @{run}/user/@{uid}/gvfsd/socket-@{rand8} rw,
   owner @{tmp}/papers-@{int}/*.pdf w,
 
   @{run}/mount/utab r,
