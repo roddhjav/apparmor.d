@@ -7,7 +7,7 @@ abi <abi/5.0>,
 include <tunables/global>
 
 @{exec_path} = @{bin}/tomb
-profile tomb @{exec_path} {
+profile tomb @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/app/sudo>
   include <abstractions/consoles>
@@ -23,7 +23,7 @@ profile tomb @{exec_path} {
   signal send set=cont peer=gpg,
   signal send set=cont peer=pinentry-*,
 
-  ptrace read peer=@{p_systemd_user},
+  ptrace read,
 
   @{exec_path} mr,
 
@@ -97,10 +97,14 @@ profile tomb @{exec_path} {
   # TODO: access to tomb files and key.
   @{user_private_dirs}/**/*tomb* rw,
 
+        @{PROC}/@{pid}/fd/ r,
+        @{PROC}/@{pid}/fdinfo/@{int} r,
         /tmp/ r,
   owner @{tmp}/@{int} rw,
   owner @{tmp}/@{int}@{int} rw,
   owner @{tmp}/zshm@{rand6} rw,
+
+  /dev/shm/pass.@{rand}/* w,
 
         @{PROC}/swaps r,
   owner @{PROC}/@{pid}/cmdline r,
@@ -121,6 +125,8 @@ profile tomb @{exec_path} {
     @{bin}/umount mr,
 
     owner @{run}/mount/utab r,
+
+   /dev/shm/pass.@{rand}/* w,
 
     include if exists <local/tomb_umount>
   }
