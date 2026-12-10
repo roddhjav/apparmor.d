@@ -21,7 +21,7 @@ func configInit() *tasks.TaskConfig {
 	c.ABI = 4
 
 	// Define the default version
-	c.Version = 4.1
+	c.Version = 5.0
 
 	// Matrix of ABI/Apparmor version to integrate with
 	switch tasks.Distribution {
