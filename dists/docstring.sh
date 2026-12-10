@@ -331,6 +331,7 @@ _generate_default_tunables_docs() {
         local out="$outdir/$category.md"
         if [[ -z "${seen[$category]:-}" ]]; then
             printf -- '---\ntitle: %s\ntags:\n  - tunables\n  - default\n---\n' "${category^}" > "$out"
+            # shellcheck disable=SC2034 # false positive: read by the test above
             seen[$category]=1
         fi
         printf '\n## %s\n%s\n' "$name" "$vars" >> "$out"
@@ -435,6 +436,7 @@ _generate_profiles_docs() {
     while IFS= read -r -d '' file; do
         local relpath="${file#apparmor.d/groups/}"
         local group="${relpath%%/*}"
+        # shellcheck disable=SC2034 # false positive: read by the test below
         local was_seen="${category_has_content[$group]:-}"
         _emit_profile_doc "$file" "$group" "${relpath##*/}"
         # Capture each group exactly once, only after a real (non-skipped) emit.
