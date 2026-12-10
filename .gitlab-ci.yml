@@ -133,6 +133,11 @@ opensuse:
     reload no
     EOF
 
+# Drop the disabled profiles first: --preprocess ignores /etc/apparmor.d/disable
+.preprocess: &preprocess
+  - for f in /etc/apparmor.d/disable/*; do rm -f "/etc/apparmor.d/${f##*/}"; done
+  - apparmor_parser --preprocess /etc/apparmor.d 1> /dev/null
+
 preprocess-archlinux:
   stage: preprocess
   image: archlinux
@@ -142,7 +147,7 @@ preprocess-archlinux:
     - *modes
     - pacman -Syu --noconfirm --noprogressbar apparmor
     - pacman -U --noconfirm --noprogressbar $PKGDEST/${PKGNAME}-*
-    - apparmor_parser --preprocess /etc/apparmor.d 1> /dev/null
+    - *preprocess
 
 preprocess-debian:
   stage: preprocess
@@ -154,7 +159,7 @@ preprocess-debian:
     - apt-get update -q
     - apt-get install -y apparmor apparmor-profiles
     - dpkg --install $PKGDEST/${PKGNAME}*.deb
-    - apparmor_parser --preprocess /etc/apparmor.d 1> /dev/null
+    - *preprocess
 
 preprocess-ubuntu:
   stage: preprocess
@@ -166,8 +171,7 @@ preprocess-ubuntu:
     - apt-get update -q
     - apt-get install -y apparmor apparmor-profiles
     - dpkg --install $PKGDEST/${PKGNAME}*.deb
-    - rm -f /etc/apparmor.d/hostname
-    - apparmor_parser --preprocess /etc/apparmor.d 1> /dev/null
+    - *preprocess
 
 preprocess-opensuse:
   stage: preprocess
@@ -178,8 +182,7 @@ preprocess-opensuse:
     - *modes
     - zypper install -y apparmor-profiles
     - rpm -i $PKGDEST/*
-    - rm -f /etc/apparmor.d/hostname
-    - apparmor_parser --preprocess /etc/apparmor.d 1> /dev/null
+    - *preprocess
 
 
 # Deploy the documentation
