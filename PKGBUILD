@@ -35,7 +35,7 @@ build() {
 }
 
 package_apparmor.d() {
-  depends=('apparmor' 'apparmor.d-base' 'apparmor.d-tools')
+  depends+=("apparmor.d-base>=$pkgver" "apparmor.d-tools>=$pkgver")
   arch=("any")
   cd "$srcdir/$pkgbase"
   just destdir="$pkgdir" install-profiles
