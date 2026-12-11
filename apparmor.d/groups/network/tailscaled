@@ -16,6 +16,7 @@ profile tailscaled @{exec_path} flags=(attach_disconnected) {
   include <abstractions/ssl_certs>
   include <abstractions/sys/dmi>
   include <abstractions/tpm>
+  include <abstractions/network-manager-observe>
 
   capability dac_read_search,
   capability mknod,
@@ -33,7 +34,9 @@ profile tailscaled @{exec_path} flags=(attach_disconnected) {
   network netlink raw,
   network packet dgram,
 
-  ptrace (read),
+  ptrace read,
+
+  signal send set=kill peer=loginctl,
 
   #aa:dbus talk bus=system name=org.freedesktop.resolve1 label="@{p_systemd_resolved}"
 
@@ -41,6 +44,8 @@ profile tailscaled @{exec_path} flags=(attach_disconnected) {
 
   @{bin}/ip                 rix, #aa:lint ignore=sbin
   @{sbin}/ip                rix,
+  @{bin}/loginctl           rPx,
+  @{bin}/pacman             rPx, # TODO: ro pacman
   @{bin}/resolvectl         rPx,
   @{sbin}/resolvconf        rix,
   @{sbin}/xtables-{nft,legacy}-multi  rix,
@@ -55,6 +60,10 @@ profile tailscaled @{exec_path} flags=(attach_disconnected) {
   @{etc_rw}/resolv.conf rw,
   @{etc_rw}/resolv.conf.*.tmp rw,
 
+  /etc/ r,
+  /etc/**/ r,
+  /etc/os-release r,
+
   owner /var/cache/{,**} rw,
   owner /var/lib/tailscale/{,**} rw,
 
@@ -62,7 +71,8 @@ profile tailscaled @{exec_path} flags=(attach_disconnected) {
 
   owner @{run}/tailscale/{,**} rw,
 
-  /etc/os-release r,
+  @{sys}/devices/virtual/net/tailscale@{int}/queues/ r,
+  @{sys}/fs/cgroup/system.slice/tailscaled.service/cpu.max r,
 
   @{PROC}/ r,
   @{PROC}/@{pid}/mounts r,
@@ -71,7 +81,6 @@ profile tailscaled @{exec_path} flags=(attach_disconnected) {
   @{PROC}/@{pids}/cmdline r,
   @{PROC}/@{pids}/fd/ r,
   @{PROC}/@{pids}/net/route r,
-  @{PROC}/1/cgroup r,
   @{PROC}/@{pids}/cgroup r,
   @{PROC}/1/environ r,
   @{PROC}/1/stat r,
@@ -85,11 +94,13 @@ profile tailscaled @{exec_path} flags=(attach_disconnected) {
   profile systemctl {
     include <abstractions/base>
     include <abstractions/app/systemctl>
+    include <abstractions/network/netlink>
 
     capability mknod,
     capability net_admin,
 
-    network netlink raw,
+    @{PROC}/ r,
+    @{PROC}/@{pid}/fd/ r,
 
     /dev/net/tun rw,
 

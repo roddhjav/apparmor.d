@@ -22,12 +22,13 @@ profile tailscale @{exec_path} {
   network inet6 stream,
   network netlink raw,
 
-  ptrace (read),
+  ptrace read,
 
   @{exec_path} mr,
 
   @{bin}/ip                rPx, #aa:lint ignore=sbin
   @{sbin}/ip               rPx,
+  @{bin}/systemctl         rCx -> systemctl,
 
   owner @{run}/tailscale/tailscaled.sock rw,
 
@@ -37,6 +38,13 @@ profile tailscale @{exec_path} {
         @{PROC}/sys/net/core/somaxconn r,
   owner @{PROC}/@{pids}/environ r,
   owner @{PROC}/@{pid}/mountinfo r,
+
+  profile systemctl {
+    include <abstractions/base>
+    include <abstractions/app/systemctl>
+
+    include if exists <local/tailscale_systemctl>
+  }
 
   include if exists <local/tailscale>
 }
