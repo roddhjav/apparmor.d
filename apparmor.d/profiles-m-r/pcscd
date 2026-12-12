@@ -7,8 +7,10 @@ abi <abi/5.0>,
 include <tunables/global>
 
 @{exec_path} = @{sbin}/pcscd
-profile pcscd @{exec_path} {
+profile pcscd @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
+  include <abstractions/bus-system>
+  include <abstractions/bus/system/org.freedesktop.PolicyKit1>
   include <abstractions/devices-usb>
 
   capability net_admin,
@@ -31,11 +33,14 @@ profile pcscd @{exec_path} {
 
   / r,
 
-  owner @{run}/pcscd/{,pcscd.pid} rw,
+  @{att}@{run}/pcscd/pcscd.comm rw,
+  owner @{run}/pcscd/pcscd.comm rw,
+  owner @{run}/pcscd/pcscd.pid rw,
 
   @{sys}/devices/**/uevent r,
 
   @{PROC}/@{pid}/fdinfo/@{int} r,
+  @{PROC}/@{pids}/cgroup r,
   @{PROC}/@{pids}/stat r,
 
   include if exists <local/pcscd>
