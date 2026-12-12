@@ -133,7 +133,7 @@ func TestAppArmorEvents(t *testing.T) {
 			want: AppArmorLogs{
 				{
 					"apparmor":       "ALLOWED",
-					"profile":        "/sbin/klogd",
+					"profile":        "@{sbin}/klogd",
 					"operation":      "file_mmap",
 					"name":           "var@{run}/nscd/passwd",
 					"comm":           "id",
@@ -234,6 +234,42 @@ func TestAppArmorEvents(t *testing.T) {
 			file := strings.NewReader(tt.event)
 			if got := New(file, "", ""); !reflect.DeepEqual(got, tt.want) {
 				t.Errorf("New() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func Test_regResolveLogs(t *testing.T) {
+	tests := []struct {
+		name  string
+		value string
+		want  string
+	}{
+		{
+			name:  "usr bin",
+			value: "/usr/bin/gpg",
+			want:  "@{bin}/gpg",
+		},
+		{
+			name:  "bin",
+			value: "/bin/gpgconf",
+			want:  "@{bin}/gpgconf",
+		},
+		{
+			name:  "sbin",
+			value: "/sbin/ldconfig",
+			want:  "@{sbin}/ldconfig",
+		},
+		{
+			name:  "nested bin",
+			value: "/opt/foo/bin/foo",
+			want:  "/opt/foo/bin/foo",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := regResolveLogs.Replace(tt.value); got != tt.want {
+				t.Errorf("regResolveLogs.Replace() = %v, want %v", got, tt.want)
 			}
 		})
 	}

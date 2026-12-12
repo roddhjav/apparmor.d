@@ -74,6 +74,8 @@ var (
 		`/usr/lib`, `@{lib}`,
 		`/usr/sbin`, `@{sbin}`,
 		`/usr/bin`, `@{bin}`,
+		`^/sbin/`, `@{sbin}/`,
+		`^/bin/`, `@{bin}/`,
 		`(x86_64|amd64|i386|i686)`, `@{arch}`,
 		`@{arch}-*linux-gnu[^/]?`, `@{multiarch}`,
 		`/usr/etc/`, `@{etc_ro}/`,
