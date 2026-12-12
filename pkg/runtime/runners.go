@@ -70,11 +70,13 @@ func (r *Runners) Build() error {
 		if err != nil {
 			return err
 		}
-		profile, err = r.Builders.Run(file, profile)
+		// Directives run first: they can add, remove or rewrite any part of
+		// the profile, preamble included, and the builders must see the result.
+		profile, err = r.Directives.Run(file, profile)
 		if err != nil {
 			return err
 		}
-		profile, err = r.Directives.Run(file, profile)
+		profile, err = r.Builders.Run(file, profile)
 		if err != nil {
 			return err
 		}
