@@ -129,10 +129,33 @@ func filter(c *tasks.TaskConfig, only bool, opt *Option, profile string) (string
 	if opt.IsInline() {
 		profile = strings.ReplaceAll(profile, opt.Raw, "")
 	} else {
-		regRemoveParagraph := regexp.MustCompile(`(?s)` + opt.Raw + `\n.*?\n\n`)
-		profile = regRemoveParagraph.ReplaceAllString(profile, "")
+		profile = removeParagraph(profile, opt.Raw)
 	}
 	return profile, nil
+}
+
+// removeParagraph removes a directive and its paragraph, up to a blank line
+// or the closing brace of the enclosing block.
+func removeParagraph(profile string, raw string) string {
+	start := strings.Index(profile, raw+"\n")
+	if start < 0 {
+		return profile
+	}
+	lines := strings.SplitAfter(profile[start+len(raw)+1:], "\n")
+	depth, end := 0, len(lines)
+	for i, line := range lines {
+		trim := strings.TrimSpace(line)
+		if depth == 0 && trim == "" {
+			end = i + 1
+			break
+		}
+		if depth == 0 && strings.HasPrefix(trim, "}") {
+			end = i
+			break
+		}
+		depth += strings.Count(line, "{") - strings.Count(line, "}")
+	}
+	return profile[:start] + strings.Join(lines[end:], "")
 }
 
 func (d FilterOnly) Apply(opt *Option, profile string) (string, error) {

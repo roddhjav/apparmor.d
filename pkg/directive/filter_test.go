@@ -150,6 +150,102 @@ func Test_compare(t *testing.T) {
 	}
 }
 
+func Test_removeParagraph(t *testing.T) {
+	tests := []struct {
+		name    string
+		raw     string
+		profile string
+		want    string
+	}{
+		{
+			name: "blank line",
+			raw:  "  #aa:only abi>=5",
+			profile: `  a r,
+
+  #aa:only abi>=5
+  b r,
+  c r,
+
+  d r,
+`,
+			want: `  a r,
+
+  d r,
+`,
+		},
+		{
+			name: "closing brace",
+			raw:  "    #aa:only abi>=5",
+			profile: `  if ${WITH} {
+    #aa:only abi>=5
+    # comment
+    deny b mrk,
+  }
+
+  d r,
+`,
+			want: `  if ${WITH} {
+  }
+
+  d r,
+`,
+		},
+		{
+			name: "else if",
+			raw:  "    #aa:only abi>=5",
+			profile: `  if "default" in @{WITH} {
+    #aa:only abi>=5
+    all,
+  } else if "strict" in @{WITH} {
+    b mrk,
+  }
+`,
+			want: `  if "default" in @{WITH} {
+  } else if "strict" in @{WITH} {
+    b mrk,
+  }
+`,
+		},
+		{
+			name: "nested block",
+			raw:  "  #aa:only abi>=5",
+			profile: `profile foo {
+  #aa:only abi>=5
+  profile bar {
+    @{bin}/{,usr/}baz r,
+  }
+  c r,
+}
+`,
+			want: `profile foo {
+}
+`,
+		},
+		{
+			name: "end of profile",
+			raw:  "  #aa:only abi>=5",
+			profile: `  a r,
+  #aa:only abi>=5
+  b r,`,
+			want: `  a r,
+`,
+		},
+		{
+			name:    "not found",
+			raw:     "  #aa:only abi>=5",
+			profile: "  a r,\n",
+			want:    "  a r,\n",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := removeParagraph(tt.profile, tt.raw); got != tt.want {
+				t.Errorf("removeParagraph() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
 func TestFilterOnly_Apply(t *testing.T) {
 	tests := []struct {
 		name    string
