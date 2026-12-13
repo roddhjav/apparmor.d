@@ -10,9 +10,13 @@ include <tunables/global>
 profile tailscaled @{exec_path} flags=(attach_disconnected) {
   include <abstractions/base>
   include <abstractions/bus-system>
-  include <abstractions/nameservice-strict>
   include <abstractions/cgroup-limits>
   include <abstractions/consoles>
+  include <abstractions/nameservice-strict>
+  include <abstractions/network/lo/udp>
+  include <abstractions/network/netlink>
+  include <abstractions/network/out/http>
+  include <abstractions/network/out/https>
   include <abstractions/ssl_certs>
   include <abstractions/sys/dmi>
   include <abstractions/tpm>
@@ -25,14 +29,16 @@ profile tailscaled @{exec_path} flags=(attach_disconnected) {
   capability sys_ptrace,
   capability syslog,
 
-  network inet dgram,
-  network inet raw,
-  network inet stream,
-  network inet6 dgram,
-  network inet6 raw,
-  network inet6 stream,
-  network netlink raw,
-  network packet dgram,
+  # See https://tailscale.com/docs/reference/faq/firewall-ports
+  # Direct WireGuard tunnels, from the default local port to any peer
+  network (bind send receive) udp port=41641,
+
+  # STUN, to DERP servers only
+  network (connect send receive) udp peer=(port=3478),
+
+  # PeerAPI, listens on a random port of the node's tailnet addresses
+  network bind tcp port=0,
+  network (accept listen send receive) tcp port=32768-60999, # ip_local_port_range
 
   ptrace read,
 
