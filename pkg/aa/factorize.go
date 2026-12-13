@@ -6,6 +6,7 @@ package aa
 
 import (
 	"maps"
+	"net/netip"
 	"slices"
 	"strconv"
 	"strings"
@@ -63,6 +64,13 @@ func isEphemeralPort(port string) bool {
 	return err == nil && p >= 32768 && p <= 60999
 }
 
+// isLoopback reports whether the socket's local address is on the loopback
+// interface: its traffic stays on the machine, whatever the ports.
+func isLoopback(n *Network) bool {
+	ip, err := netip.ParseAddr(n.LocalAddress.IP)
+	return err == nil && ip.Unmap().IsLoopback()
+}
+
 // networkService returns the service name of a port, or the port itself.
 func networkService(protocol, port string) string {
 	if name, ok := serviceNames()[port+"/"+protocol]; ok {
@@ -72,8 +80,8 @@ func networkService(protocol, port string) string {
 }
 
 // factorizeNetwork replaces the network rules by the network abstractions
-// providing them: network/netlink, network/in/<service>, and
-// network/out/<service>. Rules that do not match any abstraction are kept.
+// providing them: network/netlink, network/lo/<protocol>, network/in/<service>,
+// and network/out/<service>. Rules that do not match any abstraction are kept.
 //
 // Beware: an abstraction is proposed even if it does not exist yet.
 //
@@ -142,6 +150,9 @@ func (r Rules) factorizeNetwork() Rules {
 			continue
 		}
 		sockets = append(sockets, socket{i, n, protocol})
+		if isLoopback(n) {
+			continue
+		}
 
 		lport, fport := n.LocalAddress.Port, n.PeerAddress.Port
 		if lport != "" && (n.Access.ContainsAny(bound) ||
@@ -198,6 +209,10 @@ func (r Rules) factorizeNetwork() Rules {
 		n, protocol := s.n, s.protocol
 		lport, fport := n.LocalAddress.Port, n.PeerAddress.Port
 		switch {
+		case isLoopback(n) && n.Access.Within(ingress):
+			includes["lo/"+protocol] = true
+			served[protocol], served["lo/"+protocol] = true, true
+			r[s.i] = nil
 		case inPorts[protocol+"/"+lport] && n.Access.Within(ingress):
 			add("in", protocol, lport)
 			r[s.i] = nil
@@ -218,6 +233,9 @@ func (r Rules) factorizeNetwork() Rules {
 		case protocol == "tcp" && fport == "" && n.Access.Within(egress):
 			// A connect logged without address, provided by the out/ abstractions.
 			pending["out/tcp"] = append(pending["out/tcp"], s.i)
+		case lport == "" && fport == "" && n.Access.Within(ingress):
+			// A bind, listen or accept logged without address, provided by network/lo.
+			pending["lo/"+protocol] = append(pending["lo/"+protocol], s.i)
 		}
 	}
 	for key, idx := range pending {
