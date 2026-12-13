@@ -53,6 +53,35 @@ func TestRules_Factorize(t *testing.T) {
 			},
 		},
 		{
+			name: "packet",
+			rules: func(t *testing.T) Rules {
+				return Rules{
+					newTestNetwork(t, "packet", "dgram", "", "", "create"),
+					newTestNetwork(t, "packet", "dgram", "", "", "bind"),
+					newTestNetwork(t, "packet", "raw", "", "", "setopt"),
+					newTestNetwork(t, "packet", "raw", "", "", "send"),
+				}
+			},
+			want: func(t *testing.T) Rules {
+				return Rules{
+					newTestNetworkInclude(t, "packet"),
+				}
+			},
+		},
+		{
+			name: "packet-kept",
+			rules: func(t *testing.T) Rules {
+				return Rules{
+					newTestNetwork(t, "packet", "seqpacket", "", "", "create"),
+				}
+			},
+			want: func(t *testing.T) Rules {
+				return Rules{
+					newTestNetwork(t, "packet", "seqpacket", "", "", "create"),
+				}
+			},
+		},
+		{
 			name: "netlink-kept",
 			rules: func(t *testing.T) Rules {
 				return Rules{
