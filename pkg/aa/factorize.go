@@ -80,7 +80,7 @@ func networkService(protocol, port string) string {
 }
 
 // factorizeNetwork replaces the network rules by the network abstractions
-// providing them: network/netlink, network/lo/<protocol>, network/in/<service>,
+// providing them: network/netlink, network/packet, network/lo/<protocol>, network/in/<service>,
 // and network/out/<service>. Rules that do not match any abstraction are kept.
 //
 // Beware: an abstraction is proposed even if it does not exist yet.
@@ -132,6 +132,13 @@ func (r Rules) factorizeNetwork() Rules {
 		if n.Domain == "netlink" {
 			if n.Type == "raw" && n.Access.Within(netlink) {
 				includes["netlink"] = true
+				r[i] = nil
+			}
+			continue
+		}
+		if n.Domain == "packet" {
+			if (n.Type == "raw" || n.Type == "dgram") && n.Access.Within(netlink) {
+				includes["packet"] = true
 				r[i] = nil
 			}
 			continue
