@@ -258,6 +258,14 @@ var (
 			wString:   "network send dgram ip=127.0.0.1 port=57007 peer=(ip=127.0.0.53, port=53), # failed af match",
 		},
 		{
+			name:     "network-merge",
+			rule:     network4,
+			other:    network5,
+			wCompare: 1,
+			wMerge:   true,
+			wString:  "network create packet dgram,",
+		},
+		{
 			name:     "mount",
 			fromLog:  newMountFromLog,
 			log:      mount1Log,

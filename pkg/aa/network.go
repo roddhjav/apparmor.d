@@ -304,8 +304,17 @@ func (r *Network) Compare(other Rule) int {
 	return r.Qualifier.Compare(o.Qualifier)
 }
 
+// Merge merges the access of two rules on the same socket. A rule without
+// access allows all access, it is never merged.
 func (r *Network) Merge(other Rule) bool {
-	return false // Never merge network
+	o, _ := other.(*Network)
+	if !r.Equal(o.Qualifier) || r.Access == 0 || o.Access == 0 ||
+		r.Domain != o.Domain || r.Type != o.Type || r.Protocol != o.Protocol ||
+		r.LocalAddress != o.LocalAddress || r.PeerAddress != o.PeerAddress {
+		return false
+	}
+	r.Access |= o.Access
+	return r.Base.merge(o.Base)
 }
 
 func (r *Network) Lengths() []int {
