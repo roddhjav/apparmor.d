@@ -5,6 +5,7 @@
 package aa
 
 import (
+	"cmp"
 	"fmt"
 	"net"
 	"slices"
@@ -71,8 +72,8 @@ func newLocalAddress(rule rule) (LocalAddress, error) {
 
 func newLocalAddressFromLog(log map[string]string) LocalAddress {
 	return LocalAddress{
-		IP:   log["laddr"],
-		Port: log["lport"],
+		IP:   cmp.Or(log["laddr"], log["saddr"]),
+		Port: cmp.Or(log["lport"], log["src"]),
 	}
 }
 
@@ -135,8 +136,8 @@ func newPeerAddress(rule rule) (PeerAddress, error) {
 
 func newPeerAddressFromLog(log map[string]string) PeerAddress {
 	return PeerAddress{
-		IP:   log["faddr"],
-		Port: log["fport"],
+		IP:   cmp.Or(log["faddr"], log["daddr"]),
+		Port: cmp.Or(log["fport"], log["dest"]),
 		Src:  log["saddr"],
 	}
 }
