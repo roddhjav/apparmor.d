@@ -542,3 +542,83 @@ var (
 		},
 	}
 )
+
+func TestNetwork_FromLog(t *testing.T) {
+	tests := []struct {
+		name string
+		log  map[string]string
+		want *Network
+	}{
+		{
+			name: "bind-address",
+			log: map[string]string{
+				"family":    "inet",
+				"sock_type": "dgram",
+				"protocol":  "17",
+				"saddr":     "192.168.122.84",
+				"src":       "68",
+				"requested": "bind",
+			},
+			want: &Network{
+				LocalAddress: LocalAddress{IP: "192.168.122.84", Port: "68"},
+				PeerAddress:  PeerAddress{Src: "192.168.122.84"},
+				Access:       MustAccess(NETWORK, "bind"),
+				Domain:       "inet",
+				Type:         "dgram",
+				Protocol:     "17",
+			},
+		},
+		{
+			name: "sendmsg-unconnected",
+			log: map[string]string{
+				"family":    "inet",
+				"sock_type": "dgram",
+				"protocol":  "17",
+				"laddr":     "192.168.122.84",
+				"lport":     "51171",
+				"saddr":     "192.168.122.84",
+				"src":       "51171",
+				"daddr":     "239.255.255.250",
+				"dest":      "3702",
+				"requested": "send",
+			},
+			want: &Network{
+				LocalAddress: LocalAddress{IP: "192.168.122.84", Port: "51171"},
+				PeerAddress:  PeerAddress{IP: "239.255.255.250", Port: "3702", Src: "192.168.122.84"},
+				Access:       MustAccess(NETWORK, "send"),
+				Domain:       "inet",
+				Type:         "dgram",
+				Protocol:     "17",
+			},
+		},
+		{
+			name: "sendmsg-connected",
+			log: map[string]string{
+				"family":    "inet",
+				"sock_type": "stream",
+				"protocol":  "6",
+				"lport":     "40000",
+				"faddr":     "10.0.0.1",
+				"fport":     "443",
+				"daddr":     "10.0.0.2",
+				"dest":      "80",
+				"requested": "send",
+			},
+			want: &Network{
+				LocalAddress: LocalAddress{Port: "40000"},
+				PeerAddress:  PeerAddress{IP: "10.0.0.1", Port: "443"},
+				Access:       MustAccess(NETWORK, "send"),
+				Domain:       "inet",
+				Type:         "stream",
+				Protocol:     "6",
+			},
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := newNetworkFromLog(tt.log); !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("newNetworkFromLog() = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}

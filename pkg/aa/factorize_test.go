@@ -271,6 +271,25 @@ func TestRules_Factorize(t *testing.T) {
 			},
 		},
 		{
+			name: "ws-discovery",
+			rules: func(t *testing.T) Rules {
+				return Rules{
+					newTestNetwork(t, "inet", "dgram", "", "", "create"),
+					newTestNetwork(t, "inet", "dgram", "3702", "", "bind"),
+					newTestNetwork(t, "inet", "dgram", "3702", "", "receive"),
+					newTestNetwork(t, "inet", "dgram", "", "", "bind"),
+					newTestNetwork(t, "inet", "dgram", "51171", "", "getattr"),
+					newTestNetwork(t, "inet", "dgram", "51171", "3702", "send"),
+				}
+			},
+			want: func(t *testing.T) Rules {
+				return Rules{
+					newTestNetworkInclude(t, "in/ws-discovery"),
+					newTestNetworkInclude(t, "out/ws-discovery"),
+				}
+			},
+		},
+		{
 			name: "udp-bind-kept",
 			rules: func(t *testing.T) Rules {
 				return Rules{
