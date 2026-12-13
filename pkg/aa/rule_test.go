@@ -613,6 +613,23 @@ func TestNetwork_FromLog(t *testing.T) {
 				Protocol:     "6",
 			},
 		},
+		{
+			name: "raw-no-port",
+			log: map[string]string{
+				"family":    "inet",
+				"sock_type": "raw",
+				"protocol":  "255",
+				"lport":     "255",
+				"src":       "255",
+				"requested": "getopt",
+			},
+			want: &Network{
+				Access:   MustAccess(NETWORK, "getopt"),
+				Domain:   "inet",
+				Type:     "raw",
+				Protocol: "255",
+			},
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
