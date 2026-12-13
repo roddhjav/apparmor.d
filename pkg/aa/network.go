@@ -218,7 +218,7 @@ func newNetwork(q Qualifier, rule rule) (Rule, error) {
 }
 
 func newNetworkFromLog(log map[string]string) Rule {
-	return &Network{
+	r := &Network{
 		Base:         newBaseFromLog(log),
 		Qualifier:    newQualifierFromLog(log),
 		LocalAddress: newLocalAddressFromLog(log),
@@ -228,6 +228,11 @@ func newNetworkFromLog(log map[string]string) Rule {
 		Type:         log["sock_type"],
 		Protocol:     log["protocol"],
 	}
+	// A raw socket has no port: the kernel logs its protocol as local port.
+	if r.Type == "raw" {
+		r.LocalAddress.Port, r.PeerAddress.Port = "", ""
+	}
+	return r
 }
 
 func (r *Network) mergeKey(b *strings.Builder) {
