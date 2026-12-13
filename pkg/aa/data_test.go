@@ -99,6 +99,8 @@ var (
 		Type:         "dgram",
 		Protocol:     "17",
 	}
+	network4 = &Network{Access: MustAccess(NETWORK, "create"), Domain: "packet", Type: "dgram"}
+	network5 = &Network{Access: MustAccess(NETWORK, "bind"), Domain: "packet", Type: "dgram"}
 
 	// Mount
 	mount1Log = map[string]string{
